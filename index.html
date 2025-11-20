@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Công Việc & Thời Gian - Cá Nhân Hóa</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Ứng dụng quản lý công việc, thời gian và mục tiêu cá nhân hiệu quả. Tích hợp Firebase.">
+    <meta name="author" content="Lâm Quốc Minh">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBmaWxsPSIjMDA1Qjk2Ii8+Cjx0ZXh0IHg9IjE2IiB5PSIyMCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE4IiBmb250LWdlaWdodD0iYm9sZCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaGyPSJtaWRkbGUiPkM8L3RleHQ+Cjwvc3ZnPg==">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=UTM+Avo&display=swap" rel="stylesheet">
+    
+    <!-- Quill.js CSS (Soạn thảo văn bản) -->
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.0/dist/quill.snow.css" rel="stylesheet" />
+
+    <!-- CSS Chính -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. MÀN HÌNH ĐĂNG NHẬP (Giao diện mới) -->
+    <div id="login-container">
+        <div class="login-box">
+            <!-- Thay Logo bằng Text -->
+            <div class="login-welcome-text">CHÚC BẠN MỘT NGÀY VUI VẺ</div>
+            
+            <h2>Đăng nhập</h2>
+
+            <!-- Form nhập liệu (Giao diện) -->
+            <div class="login-form-group">
+                <label>Mã số / Email</label>
+                <input type="text" class="login-input" placeholder="Nhập mã số hoặc email">
+            </div>
+
+            <div class="login-form-group">
+                <label>Mật khẩu</label>
+                <div class="password-wrapper">
+                    <input type="password" class="login-input" placeholder="Nhập mật khẩu">
+                    <span class="eye-icon">👁️</span>
+                </div>
+            </div>
+
+            <div class="login-options">
+                <label class="checkbox-container">
+                    <input type="checkbox"> Duy trì đăng nhập
+                </label>
+            </div>
+
+            <!-- Nút đăng nhập thường (Chưa có logic, chỉ để làm cảnh cho giống hình) -->
+            <button class="btn-login-submit">Đăng nhập</button>
+
+            <div class="separator">
+                <span>hoặc</span>
+            </div>
+
+            <!-- Nút Google (Vẫn giữ ID cũ để code JS cũ hoạt động) -->
+            <button id="btn-login-google" class="btn-google-custom">
+                <svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
+                <span>Đăng nhập với Google</span>
+            </button>
+
+            <p id="login-error" style="color: var(--danger-color); margin-top: 10px; font-size: 0.9rem; display: none;"></p>
+        </div>
+    </div>
+    
+    <!-- 2. LOADING SPINNER (Layer chờ) -->
+    <div id="loading-spinner" class="loading-spinner" style="display: none;">
+        <div class="spinner"></div>
+        <div class="loading-text">Đang đồng bộ dữ liệu...</div>
+    </div>
+    
+    <!-- 3. GIAO DIỆN CHÍNH (Layer ứng dụng) -->
+    <div id="app-container" style="display: none;">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img id="sidebar-profile-pic" class="profile-picture" src="https://placehold.co/80x80/FFFFFF/005B96?text=User" alt="Avatar">
+                <div class="welcome-message">Xin chào, <strong id="sidebar-user-name">Người dùng</strong></div>
+            </div>
+            <div class="info-widget">
+                <div id="current-time">--:--:--</div>
+                <div id="current-date">--/--/----</div>
+                <div id="current-location">Đang tải vị trí...</div>
+            </div>
+            
+            <!-- Menu Navigation -->
+            <!-- Lưu ý: Các nút này dùng data-target để JS bắt sự kiện chuyển tab -->
+            <ul class="nav-menu" role="navigation">
+                <li><button class="nav-btn active" data-target="dashboard">Tổng quan</button></li>
+                
+                <li class="nav-group">
+                    <button class="nav-group-toggle">Không gian làm việc</button>
+                    <ul class="nav-submenu">
+                        <li><button class="nav-btn" data-target="tasks">Quản lý công việc</button></li>
+                        <li><button class="nav-btn" data-target="todo-list">To-do List</button></li>
+                        <li><button class="nav-btn" data-target="drafts">Bản Nháp</button></li>
+                        <li><button class="nav-btn" data-target="projects">Dự án</button></li>
+                        <li><button class="nav-btn" data-target="time-management">Lịch biểu</button></li>
+                    </ul>
+                </li>
+                
+                <li class="nav-group">
+                    <button class="nav-group-toggle">Học tập & Phát triển</button>
+                    <ul class="nav-submenu">
+                        <li><button class="nav-btn" data-target="focus-mode">Chế độ tập trung</button></li>
+                        <li><button class="nav-btn" data-target="achievements">Thành tích</button></li>
+                        <li><button class="nav-btn" data-target="student-journey">Hành trình SV5T</button></li>
+                        <li><button class="nav-btn" data-target="proofs-management">Quản lý Minh chứng</button></li>
+                    </ul>
+                </li>
+                
+                <li class="nav-group">
+                    <button class="nav-group-toggle">Nghiên cứu</button>
+                    <ul class="nav-submenu">
+                        <li><button class="nav-btn" data-target="digital-library">Thư viện Số</button></li>
+                        <li><button class="nav-btn" data-target="outline-composer">Xây dựng Dàn ý</button></li>
+                    </ul>
+                </li>
+
+                <li class="nav-group">
+                    <button class="nav-group-toggle">Hệ thống</button>
+                    <ul class="nav-submenu">
+                        <li><button class="nav-btn" data-target="personal-info">Hồ sơ cá nhân</button></li>
+                        <li><button class="nav-btn" data-target="statistics">Thống kê</button></li>
+                        <li><button class="nav-btn" data-target="settings">Cài đặt</button></li>
+                    </ul>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="data-actions">
+                    <button class="import-btn" id="btn-import-data">Nhập File</button>
+                    <button class="export-btn" id="btn-export-data">Xuất File</button>
+                </div>
+                <button class="logout-btn" id="btn-logout">Đăng xuất</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-content">
+            
+            <!-- SECTION: DASHBOARD -->
+            <section id="dashboard" class="content-section active">
+                <h1>Tổng quan</h1>
+                <div id="dashboard-grid">
+                    <div class="dashboard-card">
+                        <h3>Công việc hôm nay</h3>
+                        <ul class="dashboard-list" id="dashboard-today-tasks"></ul>
+                        <p class="empty-state" id="dashboard-today-tasks-empty">Không có công việc nào hôm nay.</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>Sự kiện sắp tới</h3>
+                        <ul class="dashboard-list" id="dashboard-upcoming-events"></ul>
+                        <p class="empty-state" id="dashboard-upcoming-events-empty">Không có sự kiện nào sắp tới.</p>
+                    </div>
+                    <div class="dashboard-card">
+                        <h3>To-do List</h3>
+                        <ul class="dashboard-list" id="dashboard-todo-list"></ul>
+                        <p class="empty-state" id="dashboard-todo-list-empty">Trống.</p>
+                    </div>
+                     <div class="dashboard-card">
+                        <h3>Bản nháp gần đây</h3>
+                        <ul class="dashboard-list" id="dashboard-recent-drafts"></ul>
+                        <p class="empty-state" id="dashboard-recent-drafts-empty">Chưa có bản nháp.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: PERSONAL INFO -->
+            <section id="personal-info" class="content-section">
+                <h1>Hồ sơ cá nhân</h1>
+                <div class="personal-info-card">
+                    <h2>Thông tin của bạn</h2>
+                    <dl class="personal-info-detail">
+                        <dt>Tên đầy đủ:</dt><dd id="pi-full-name">...</dd>
+                        <dt>Ngày sinh:</dt><dd id="pi-dob">...</dd>
+                        <dt>Email:</dt><dd id="pi-email">...</dd>
+                        <dt>Điện thoại:</dt><dd id="pi-phone">...</dd>
+                        <dt>Nghề nghiệp:</dt><dd id="pi-occupation">...</dd>
+                        <dt>Mạng xã hội:</dt><dd id="pi-social">...</dd>
+                    </dl>
+                    <button class="btn-submit personal-info-edit-button" id="btn-edit-personal-info">Chỉnh sửa thông tin</button>
+                </div>
+            </section>
+
+            <!-- SECTION: TASKS -->
+            <section id="tasks" class="content-section">
+                <h1>Quản lý công việc</h1>
+                <div class="task-ticker-container"><p class="task-ticker"></p></div>
+                <div class="quick-add-container"><input type="text" id="quick-add-task-input" placeholder="Thêm nhanh công việc (Enter)..."></div>
+                
+                <div class="form-container">
+                    <div class="form-grid">
+                        <div class="form-group" style="grid-column: 1 / -1;"><label>Tên công việc</label><input type="text" id="task-name"></div>
+                        <div class="form-group"><label>Ưu tiên</label><select id="task-priority"><option value="low">Thấp</option><option value="medium" selected>Trung bình</option><option value="high">Cao</option></select></div>
+                        <div class="form-group"><label>Phân loại</label><select id="task-category"></select></div>
+                        <div class="form-group"><label>Hạn chót</label><input type="date" id="task-due-date"></div>
+                        <div class="form-group"><label>Tiến độ</label><select id="task-status"></select></div>
+                        <div class="form-group"><label>Lặp lại</label><select id="task-recurrence"><option value="none">Không</option><option value="daily">Hàng ngày</option><option value="weekly">Hàng tuần</option><option value="monthly">Hàng tháng</option></select></div>
+                        <div class="form-group"><label>Dự án</label><select id="task-project"><option value="">Không có</option></select></div>
+                        <div class="form-group"><label>Link đính kèm</label><input type="text" id="task-link"></div>
+                        <div class="form-group" style="grid-column: 1 / -1;"><label>Thẻ (tag)</label><input type="text" id="task-tags" placeholder="ngăn cách bằng dấu phẩy"></div>
+                        <div class="form-group" style="grid-column: 1 / -1;"><label>Ghi chú</label><textarea id="task-notes"></textarea></div>
+                    </div>
+                    <button id="add-task-btn" class="btn-submit">Thêm công việc</button>
+                </div>
+
+                <div class="task-controls">
+                    <div class="task-search-sort">
+                        <input type="search" id="task-search" placeholder="Tìm kiếm...">
+                        <select id="task-sort">
+                            <option value="priority">Sắp xếp: Ưu tiên</option>
+                            <option value="dueDate-asc">Hạn chót (gần nhất)</option>
+                            <option value="dueDate-desc">Hạn chót (xa nhất)</option>
+                            <option value="name-asc">Tên (A-Z)</option>
+                        </select>
+                    </div>
+                    <div class="task-filter-controls">
+                        <button class="filter-btn active" data-filter="all">Tất cả</button>
+                        <button class="filter-btn" data-filter="today">Hôm nay</button>
+                        <button class="filter-btn" data-filter="important">Quan trọng</button>
+                        <button class="filter-btn" data-filter="incomplete">Chưa xong</button>
+                    </div>
+                </div>
+                <div id="task-list" class="list-container"></div>
+            </section>
+
+            <!-- SECTION: TODO LIST -->
+            <section id="todo-list" class="content-section">
+                <h1>To-do List Hàng Ngày</h1>
+                <div class="form-container" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                    <div class="settings-input-group">
+                        <input type="text" id="new-todo-input" placeholder="Việc cần làm...">
+                        <button class="btn-submit" id="btn-add-todo">Thêm</button>
+                    </div>
+                </div>
+                <div class="task-filter-controls" id="todo-filter-controls">
+                    <button class="filter-btn active" data-filter="all">Tất cả</button>
+                    <button class="filter-btn" data-filter="active">Cần làm</button>
+                    <button class="filter-btn" data-filter="completed">Đã xong</button>
+                </div>
+                <div id="todo-list-container" class="list-container"></div>
+            </section>
+
+            <!-- SECTION: DRAFTS (BẢN NHÁP) -->
+            <section id="drafts" class="content-section">
+                <h1>Bản Nháp & Ghi Chép</h1>
+                <div class="composer-toolbar">
+                    <input type="search" id="drafts-search" placeholder="Tìm bản nháp...">
+                    <button class="btn-submit" id="btn-create-draft">Tạo Mới +</button>
+                </div>
+                <div class="composer-main-container">
+                    <div id="drafts-list-column" class="outline-list-column"></div>
+                    <div id="drafts-editor-column" class="outline-editor-column" style="padding: 0;">
+                        <div id="drafts-editor-welcome">
+                            <p>Chọn bản nháp để xem hoặc tạo mới.</p>
+                        </div>
+                        <div id="drafts-editor-content" style="display: none; height: 100%; flex-direction: column;">
+                            <div class="draft-header">
+                                <input type="text" id="draft-title-input" placeholder="Tiêu đề...">
+                                <span id="draft-status"></span>
+                            </div>
+                            <!-- Container cho QuillJS -->
+                            <div id="editor-container" style="height: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: PROJECTS -->
+            <section id="projects" class="content-section">
+                <div class="achievements-header">
+                    <h1>Quản lý Dự án</h1>
+                    <button class="btn-submit" id="btn-open-project-modal">Thêm Dự án +</button>
+                </div>
+                <div id="project-list-container"></div>
+                <p class="empty-state" id="project-list-empty" style="display: none;">Chưa có dự án nào.</p>
+            </section>
+
+            <!-- SECTION: FOCUS MODE (POMODORO) -->
+            <section id="focus-mode" class="content-section">
+                <div id="focus-mode-section">
+                    <h1>Chế độ tập trung</h1>
+                    <p style="font-size: 1.2rem; margin-bottom: 1rem;">Thời gian còn lại:</p>
+                    <div id="pomodoro-timer">25:00</div>
+                    <div class="focus-control-buttons">
+                        <button id="pomodoro-start-btn">Bắt đầu</button>
+                        <button id="pomodoro-pause-btn" style="display: none;">Tạm dừng</button>
+                        <button id="pomodoro-reset-btn">Đặt lại</button>
+                    </div>
+                    <div class="focus-mode-settings">
+                        <h3>Cài đặt thời gian (phút)</h3>
+                        <div class="form-grid">
+                            <div class="form-group"><label>Làm việc</label><input type="number" id="focus-duration" value="25" min="1"></div>
+                            <div class="form-group"><label>Nghỉ</label><input type="number" id="break-duration" value="5" min="1"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: CALENDAR -->
+            <section id="time-management" class="content-section">
+                <div id="calendar-section-container">
+                    <div class="calendar-header">
+                        <div class="calendar-header-controls">
+                            <button id="cal-prev-btn">&lt;</button>
+                            <h2 id="current-view-range"></h2>
+                            <button id="cal-next-btn">&gt;</button>
+                            <button id="cal-today-btn" class="filter-btn">Hôm nay</button>
+                            <div class="calendar-view-toggle">
+                                <button id="view-week-btn" class="active">Tuần</button>
+                                <button id="view-month-btn">Tháng</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="week-view-container" class="calendar-grid-container active-view">
+                        <table class="calendar-table">
+                            <thead><tr><th class="time-col">Giờ</th></tr></thead>
+                            <tbody id="calendar-body"></tbody>
+                        </table>
+                        <div id="current-time-indicator" class="current-time-indicator"></div>
+                    </div>
+                    <div id="month-view-container" class="calendar-grid-container" style="display: none;">
+                        <div id="month-calendar-grid"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: LIBRARY (THƯ VIỆN SỐ) -->
+            <section id="digital-library" class="content-section">
+                <h1>Thư viện Số</h1>
+                <div class="library-toolbar">
+                    <input type="search" id="library-search" placeholder="Tìm tài liệu...">
+                    <select id="library-sort">
+                        <option value="date-desc">Mới nhất</option>
+                        <option value="date-asc">Cũ nhất</option>
+                        <option value="title-asc">Tên A-Z</option>
+                    </select>
+                    <button class="btn-submit" id="btn-add-document">Thêm Tài liệu +</button>
+                </div>
+                <div id="library-grid"></div>
+                <p class="empty-state" id="library-empty" style="display: none;">Thư viện trống.</p>
+            </section>
+            
+            <!-- SECTION: OUTLINE COMPOSER (DÀN Ý) -->
+            <section id="outline-composer" class="content-section">
+                <h1>Xây dựng Dàn ý</h1>
+                <div class="composer-toolbar">
+                    <input type="search" id="outline-search" placeholder="Tìm dàn ý...">
+                    <button class="btn-submit" id="btn-create-outline">Tạo Dàn ý +</button>
+                </div>
+                <div class="composer-main-container">
+                    <div id="outline-list-container" class="outline-list-column"></div>
+                    <div id="outline-editor-container" class="outline-editor-column">
+                        <div id="outline-editor-welcome"><p>Chọn hoặc tạo dàn ý mới.</p></div>
+                        <div id="outline-editor-content" style="display: none;">
+                            <div class="outline-editor-header">
+                                <h2 id="editor-outline-title"></h2>
+                                <button class="btn-submit" id="btn-add-root-node">Thêm mục chính</button>
+                            </div>
+                            <div id="outline-tree-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- SECTION: SV5T (SINH VIÊN 5 TỐT) -->
+            <section id="student-journey" class="content-section">
+                <h1>Hành trình Sinh viên 5 tốt</h1>
+                <div id="sv5t-board-container"></div>
+            </section>
+
+            <!-- SECTION: PROOFS (MINH CHỨNG) -->
+            <section id="proofs-management" class="content-section">
+                <h1>Quản lý Minh chứng</h1>
+                <div id="proof-management-toolbar">
+                    <input type="search" id="proof-search" placeholder="Tìm kiếm minh chứng...">
+                </div>
+                <div class="proof-table-container">
+                    <table class="proof-table">
+                        <thead><tr><th>Tên</th><th>Tiêu chí</th><th>Dung lượng</th><th>Hành động</th></tr></thead>
+                        <tbody id="proof-list-body"></tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <!-- SECTION: ACHIEVEMENTS (THÀNH TÍCH) -->
+            <section id="achievements" class="content-section">
+                <div class="achievements-header">
+                    <h1>Thành tích</h1>
+                    <button class="btn-submit" id="btn-add-achievement">Thêm Mới +</button>
+                </div>
+                <div id="achievements-grid"></div>
+            </section>
+
+            <!-- SECTION: STATISTICS (THỐNG KÊ) -->
+            <section id="statistics" class="content-section">
+                <h1>Thống kê & Báo cáo</h1>
+                <div id="statistics-overview">
+                    <div class="stat-card"><h3>Công việc xong</h3><p class="value" id="stat-tasks-completed">0</p></div>
+                    <div class="stat-card"><h3>Sự kiện</h3><p class="value" id="stat-total-events">0</p></div>
+                </div>
+                <div class="chart-container">
+                    <h3>Tỷ lệ hoàn thành</h3>
+                    <div class="progress-bar-stack" id="task-completion-chart"></div>
+                    <div class="progress-legend" id="task-completion-legend"></div>
+                </div>
+                <div class="chart-container">
+                    <h3>Phân bổ theo loại</h3>
+                    <div class="category-chart-bars" id="task-category-chart"></div>
+                </div>
+            </section>
+            
+            <!-- SECTION: SETTINGS -->
+            <section id="settings" class="content-section">
+                <h1>Cài đặt</h1>
+                <div class="settings-grid">
+                     <div class="settings-card" id="profile-picture-settings">
+                        <h3>Ảnh đại diện</h3>
+                        <div class="profile-picture-controls">
+                            <img id="settings-profile-preview" class="profile-picture-preview" src="" alt="Preview">
+                            <div>
+                                <!-- Input file ẩn -->
+                                <button class="btn-submit" onclick="document.getElementById('profile-pic-input').click()">Chọn ảnh</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-card">
+                        <h3>Màu sắc chủ đạo</h3>
+                        <div class="color-picker-group"><label>Màu chính (Xanh)</label><input type="color" id="color-picker-blue" value="#005B96"></div>
+                        <div class="color-picker-group"><label>Màu nhấn (Cam)</label><input type="color" id="color-picker-orange" value="#FF7A00"></div>
+                        <button class="btn-submit" id="btn-reset-colors">Khôi phục mặc định</button>
+                    </div>
+                    <div class="settings-card">
+                        <h3>Hiển thị</h3>
+                        <div style="display: flex; justify-content: space-between;">
+                            <label>Chế độ tối (Dark Mode)</label>
+                            <label class="toggle-switch"><input type="checkbox" id="toggle-dark-mode"><span class="slider"></span></label>
+                        </div>
+                    </div>
+                    <div class="settings-card">
+                        <h3>Dữ liệu</h3>
+                        <button class="btn-submit" style="background-color: var(--warning-color); color: #333;" id="btn-deduplicate">Tìm mục trùng lặp</button>
+                        <br><br>
+                        <button class="btn-submit" style="background-color: var(--danger-color);" id="btn-clear-data">Xóa toàn bộ dữ liệu</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- ================= MODALS (CỬA SỔ BẬT LÊN) ================= -->
+    
+    <!-- Modal Sửa/Thông tin (Dùng chung cho Task, Info) -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title" id="modal-title">Tiêu đề</h2><button class="close-btn" id="close-edit-modal">&times;</button></div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal Sự kiện Lịch -->
+    <div id="event-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title" id="event-modal-title">Sự kiện</h2><button class="close-btn" id="close-event-modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="event-id">
+                <div class="form-group"><label>Tiêu đề</label><input type="text" id="event-title"></div>
+                <div class="form-group"><label>Liên kết công việc</label><select id="event-task-link"></select></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                    <div class="form-group"><label>Ngày</label><input type="date" id="event-date"></div>
+                    <div class="form-group"><label>Bắt đầu</label><input type="time" id="event-start-time"></div>
+                    <div class="form-group"><label>Kết thúc</label><input type="time" id="event-end-time"></div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+                    <button id="btn-delete-event" class="btn-submit" style="background-color: var(--danger-color); display: none;">Xóa</button>
+                    <button id="btn-save-event" class="btn-submit">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thành tích -->
+    <div id="achievement-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title" id="achievement-modal-title">Thành tích</h2><button class="close-btn" id="close-achievement-modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="achievement-id">
+                <div class="form-group"><label>Tên</label><input type="text" id="achievement-title"></div>
+                <div class="form-group"><label>Ngày</label><input type="date" id="achievement-date"></div>
+                <div class="form-group"><label>Mô tả</label><textarea id="achievement-description"></textarea></div>
+                <div class="form-group">
+                    <label>Ảnh minh chứng</label>
+                    <button class="btn-submit" onclick="document.getElementById('achievement-file-input').click()">Chọn Tệp</button>
+                    <p id="achievement-file-name"></p>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                    <button id="btn-delete-achievement" class="btn-submit" style="background-color: var(--danger-color); display: none;">Xóa</button>
+                    <button id="btn-save-achievement" class="btn-submit">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Dự án -->
+    <div id="project-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title" id="project-modal-title">Dự án</h2><button class="close-btn" id="close-project-modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="project-id">
+                <div class="form-group"><label>Tên dự án</label><input type="text" id="project-name"></div>
+                <div class="form-group"><label>Mô tả</label><textarea id="project-description"></textarea></div>
+                <div class="form-group"><label>Bắt đầu</label><input type="date" id="project-start-date"></div>
+                <div class="form-group"><label>Kết thúc</label><input type="date" id="project-end-date"></div>
+                
+                <h3>Công việc trong dự án</h3>
+                <ul id="project-tasks-list" class="settings-list"></ul>
+                <div class="settings-input-group">
+                    <select id="add-task-to-project-select"></select>
+                    <button class="btn-submit" id="btn-add-project-task">Thêm</button>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                    <button id="btn-delete-project" class="btn-submit" style="background-color: var(--danger-color); display: none;">Xóa</button>
+                    <button id="btn-save-project" class="btn-submit">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tài liệu -->
+    <div id="document-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title" id="document-modal-title">Tài liệu</h2><button class="close-btn" id="close-document-modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="doc-id">
+                <div class="form-group"><label>Tiêu đề</label><input type="text" id="doc-title"></div>
+                <div class="form-group"><label>Loại</label><select id="doc-type"><option value="article">Bài báo</option><option value="book">Sách</option><option value="other">Khác</option></select></div>
+                <div class="form-group"><label>Link nguồn</label><input type="url" id="doc-source"></div>
+                <div class="form-group"><label>Thẻ (Tag)</label><input type="text" id="doc-tags"></div>
+                <div class="form-group">
+                    <label>Tệp đính kèm</label>
+                    <button class="btn-submit" onclick="document.getElementById('document-file-input').click()">Chọn Tệp</button>
+                    <p id="document-file-name"></p>
+                </div>
+                <div class="form-group"><label>Ghi chú</label><textarea id="doc-notes"></textarea></div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                    <button id="btn-delete-doc" class="btn-submit" style="background-color: var(--danger-color); display: none;">Xóa</button>
+                    <button id="btn-save-doc" class="btn-submit">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xem Tài liệu -->
+    <div id="document-viewer-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header"><h2 class="modal-title" id="viewer-title"></h2><button class="close-btn" id="close-viewer-modal">&times;</button></div>
+            <div class="modal-body" id="viewer-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal Dàn ý -->
+    <div id="outline-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header"><h2 class="modal-title" id="outline-modal-title">Dàn ý</h2><button class="close-btn" id="close-outline-modal">&times;</button></div>
+            <div class="modal-body">
+                <input type="hidden" id="outline-id">
+                <div class="form-group"><label>Tên Dàn ý</label><input type="text" id="outline-title"></div>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                    <button class="btn-submit" id="btn-save-outline">Lưu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác nhận (Confirm) -->
+    <div id="confirm-modal" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header"><h2 class="modal-title">Xác nhận</h2><button class="close-btn" id="close-confirm-modal">&times;</button></div>
+            <div class="modal-body">
+                <p id="confirm-modal-text"></p>
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                    <button class="btn-submit" style="background-color: var(--dark-gray);" id="btn-cancel-confirm">Hủy</button>
+                    <button class="btn-submit" style="background-color: var(--danger-color);" id="btn-ok-confirm">Xác nhận</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Trùng lặp (Deduplicate) -->
+    <div id="duplicate-review-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header"><h2 class="modal-title">Xử lý Trùng lặp</h2><button class="close-btn" id="close-duplicate-modal">&times;</button></div>
+            <div class="modal-body" id="duplicate-review-body"></div>
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                 <button class="btn-submit" style="background-color: var(--dark-gray);" id="btn-cancel-duplicate">Hủy</button>
+                 <button class="btn-submit" style="background-color: var(--danger-color);" id="btn-execute-deduplicate">Xóa mục trùng</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- SIDE PANELS (THANH TRƯỢT BÊN PHẢI) -->
+    
+    <!-- Panel Chi tiết SV5T -->
+    <div id="sv5t-panel-overlay" class="sv5t-panel-overlay"></div>
+    <div id="sv5t-side-panel" class="sv5t-side-panel">
+        <div class="sv5t-panel-header"><h2 id="sv5t-panel-title"></h2><button id="sv5t-panel-close-btn">&times;</button></div>
+        <div class="sv5t-panel-body" id="sv5t-panel-body">
+            <div class="condition-list" id="condition-list-container"></div>
+        </div>
+    </div>
+
+    <!-- Panel Chi tiết Mục Dàn ý -->
+    <div id="outline-node-panel-overlay" class="sv5t-panel-overlay"></div>
+    <div id="outline-node-side-panel" class="sv5t-side-panel">
+        <div class="sv5t-panel-header"><h2 id="outline-node-panel-title">Chi tiết Mục</h2><button id="outline-node-panel-close-btn">&times;</button></div>
+        <div class="sv5t-panel-body" id="outline-node-panel-body"></div>
+    </div>
+
+    <!-- CÁC INPUT FILE ẨN (Để JS gọi click()) -->
+    <input type="file" id="import-file-input" accept=".json" style="display: none;">
+    <input type="file" id="profile-pic-input" accept="image/*" style="display: none;">
+    <input type="file" id="proof-upload-input" accept=".png,.jpg,.jpeg,.pdf,.doc,.docx" style="display: none;">
+    <input type="file" id="achievement-file-input" accept="image/*,.pdf" style="display: none;">
+    <input type="file" id="document-file-input" accept=".pdf,.doc,.docx,.png,.jpg" style="display: none;">
+<!-- Modal Admin Dashboard -->
+    <div id="admin-modal" class="modal">
+        <div class="modal-content" style="max-width: 900px;">
+            <div class="modal-header">
+                <h2 class="modal-title">👮 Trung tâm Quản trị Hệ thống</h2>
+                <button class="close-btn" id="close-admin-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex; justify-content:space-between; margin-bottom: 1rem;">
+                    <div class="stat-card" style="flex:1; margin-right:10px; padding:10px;">
+                        <h4 style="margin:0; color:var(--text-color-secondary);">Tổng Users</h4>
+                        <span id="admin-total-users" style="font-size:1.5rem; font-weight:bold; color:var(--primary-blue);">0</span>
+                    </div>
+                    <div style="align-self: center;">
+                        <button class="btn-submit" onclick="alert('Chức năng Export Excel đang phát triển!')">📥 Xuất Báo cáo</button>
+                    </div>
+                </div>
+                
+                <div class="proof-table-container">
+                    <table class="proof-table" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th style="text-align: center;">#</th>
+                                <th>Người dùng</th>
+                                <th>Thống kê</th>
+                                <th>Truy cập cuối</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-user-list">
+                            <!-- Dữ liệu sẽ được Javascript vẽ vào đây -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Container Thông báo góc màn hình -->
+    <div id="notification-container"></div>
+    
+    <!-- THƯ VIỆN JS -->
+    <!-- Hiệu ứng pháo giấy -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- Quill Editor -->
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.0/dist/quill.min.js"></script>
+
+    <!-- SCRIPT CHÍNH (MODULE) -->
+    <!-- Đây là nơi kết nối 5 file JS chúng ta sẽ tạo -->
+    <script type="module" src="js/main.js"></script>
+
+</body>
+</html>
